@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История - Voice Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.0.3/plotly.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(-45deg, #e0e7ff, #e0f2fe, #d1fae5, #fef3c7);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .gradient-text {
+            background: linear-gradient(45deg, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .command-item {
+            transition: all 0.3s ease;
+        }
+        .command-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        .search-input {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        /* Эффект нажатия */
+        button:active {
+            transform: scale(0.97);
+            filter: brightness(0.95);
+            transition: all 0.1s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-full"></div>
+                    <h1 class="text-xl font-bold gradient-text">Voice Assistant</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="text-slate-600 hover:text-cyan-600 transition-colors">Главная</a>
+                    <a href="settings (2).html" class="text-slate-600 hover:text-cyan-600 transition-colors">Настройки</a>
+                    <a href="history (1).html" class="text-cyan-600 font-medium hover:text-cyan-700 transition-colors">История</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-slate-900 mb-4">История команд</h2>
+            <p class="text-lg text-slate-600">Просмотр и анализ ваших голосовых взаимодействий</p>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-cyan-500 mb-2" id="totalCommands">0</div>
+                <div class="text-sm text-slate-600">Всего команд</div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-blue-500 mb-2" id="todayCommands">0</div>
+                <div class="text-sm text-slate-600">За сегодня</div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-green-500 mb-2" id="successRate">0%</div>
+                <div class="text-sm text-slate-600">Успешность</div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-lg text-center">
+                <div class="text-3xl font-bold text-purple-500 mb-2" id="avgPerDay">0</div>
+                <div class="text-sm text-slate-600">Среднее в день</div>
+            </div>
+        </div>
+
+        <!-- Search and Filter -->
+        <div class="bg-white rounded-2xl p-6 shadow-lg mb-8">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <input type="text" id="searchInput" placeholder="Поиск по командам..." 
+                           class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+                </div>
+                <div class="flex gap-2">
+                    <select id="dateFilter" class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+                        <option value="all">Все время</option>
+                        <option value="today">Сегодня</option>
+                        <option value="week">Неделя</option>
+                        <option value="month">Месяц</option>
+                    </select>
+                    <select id="typeFilter" class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
+                        <option value="all">Все типы</option>
+                        <option value="weather">Погода</option>
+                        <option value="time">Время</option>
+                        <option value="news">Новости</option>
+                        <option value="joke">Анекдоты</option>
+                        <option value="other">Другое</option>
+                    </select>
+                    <button id="clearHistoryBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                        Очистить
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Chart -->
+        <div class="bg-white rounded-2xl p-6 shadow-lg mb-8">
+            <h3 class="text-xl font-semibold text-slate-900 mb-4">Аналитика использования</h3>
+            <div id="usageChart" style="height: 300px;"></div>
+        </div>
+
+        <!-- Command History -->
+        <div class="bg-white rounded-2xl p-6 shadow-lg">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-semibold text-slate-900">История команд</h3>
+                <div class="flex gap-2">
+                    <button id="exportBtn" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                        Экспорт
+                    </button>
+                    <button id="refreshBtn" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                        Обновить
+                    </button>
+                </div>
+            </div>
+            
+            <div id="commandList" class="space-y-4">
+                <!-- Commands will be loaded here -->
+            </div>
+            
+            <div id="emptyState" class="text-center py-12 hidden">
+                <div class="text-6xl mb-4">🎤</div>
+                <h4 class="text-xl font-semibold text-slate-900 mb-2">Нет команд</h4>
+                <p class="text-slate-600 mb-4">Начните использовать голосового помощника, чтобы увидеть историю здесь</p>
+                <a href="index.html" class="px-6 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition-colors">
+                    Начать
+                </a>
+            </div>
+            
+            <div id="loadingState" class="text-center py-12">
+                <div class="animate-spin w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+                <p class="text-slate-600">Загрузка истории...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-white py-8 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-slate-400">© 2024 Voice Assistant. Создано с любовью к голосовым технологиям.</p>
+        </div>
+    </footer>
+
+    <script>
+        // History Manager
+        class HistoryManager {
+            constructor() {
+                this.commands = [];
+                this.currentUser = null;
+                this.filteredCommands = [];
+                this.initConnection();
+            }
+
+            initConnection() {
+                if (window.electronAPI) {
+                    window.electronAPI.on('session:user', (user) => {
+                        this.currentUser = user;
+                        this.init();
+                    });
+                    window.electronAPI.send('session:get-user');
+                }
+            }
+
+            init() {
+                this.loadCommands(this.currentUser);
+                this.setupEventListeners();
+                this.updateStats();
+                this.renderCommands();
+                this.createChart();
+                this.hideLoadingState();
+            }
+
+            setupEventListeners() {
+                // Search input
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.filterCommands();
+                });
+
+                // Filter selects
+                document.getElementById('dateFilter').addEventListener('change', () => {
+                    this.filterCommands();
+                });
+
+                document.getElementById('typeFilter').addEventListener('change', () => {
+                    this.filterCommands();
+                });
+
+                // Action buttons
+                document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+                    this.clearHistory();
+                });
+
+                document.getElementById('exportBtn').addEventListener('click', () => {
+                    this.exportHistory();
+                });
+
+                document.getElementById('refreshBtn').addEventListener('click', () => {
+                    this.refreshHistory();
+                });
+            }
+
+            loadCommands(user) {
+                try {
+                    const historyKey = `voiceAssistantHistory_${user}`;
+                    const saved = localStorage.getItem(historyKey);
+                    this.commands = saved ? JSON.parse(saved) : this.generateSampleData();
+                    this.filteredCommands = [...this.commands];
+                } catch (error) {
+                    console.error('Error loading commands:', error);
+                    this.commands = this.generateSampleData();
+                    this.filteredCommands = [...this.commands];
+                }
+            }
+
+            generateSampleData() {
+                const sampleCommands = [
+                    { command: 'какая погода сегодня', timestamp: new Date(Date.now() - 86400000), type: 'weather' },
+                    { command: 'который час', timestamp: new Date(Date.now() - 172800000), type: 'time' },
+                    { command: 'последние новости', timestamp: new Date(Date.now() - 259200000), type: 'news' },
+                    { command: 'расскажи анекдот', timestamp: new Date(Date.now() - 345600000), type: 'joke' },
+                    { command: 'привет', timestamp: new Date(Date.now() - 432000000), type: 'greeting' },
+                    { command: 'как дела', timestamp: new Date(Date.now() - 518400000), type: 'status' }
+                ];
+                
+                return sampleCommands.map((cmd, index) => ({
+                    ...cmd,
+                    id: Date.now() + index,
+                    success: Math.random() > 0.1 // 90% success rate
+                }));
+            }
+
+            filterCommands() {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const dateFilter = document.getElementById('dateFilter').value;
+                const typeFilter = document.getElementById('typeFilter').value;
+
+                this.filteredCommands = this.commands.filter(command => {
+                    // Search filter
+                    const matchesSearch = !searchTerm || command.command.toLowerCase().includes(searchTerm);
+
+                    // Date filter
+                    let matchesDate = true;
+                    const commandDate = new Date(command.timestamp);
+                    const now = new Date();
+                    
+                    switch (dateFilter) {
+                        case 'today':
+                            matchesDate = commandDate.toDateString() === now.toDateString();
+                            break;
+                        case 'week':
+                            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                            matchesDate = commandDate >= weekAgo;
+                            break;
+                        case 'month':
+                            const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                            matchesDate = commandDate >= monthAgo;
+                            break;
+                    }
+
+                    // Type filter
+                    const matchesType = typeFilter === 'all' || command.type === typeFilter;
+
+                    return matchesSearch && matchesDate && matchesType;
+                });
+
+                this.renderCommands();
+            }
+
+            updateStats() {
+                const totalCommands = this.commands.length;
+                const today = new Date();
+                const todayCommands = this.commands.filter(cmd => 
+                    new Date(cmd.timestamp).toDateString() === today.toDateString()
+                ).length;
+                const successRate = totalCommands > 0 ? 
+                    Math.round((this.commands.filter(cmd => cmd.success !== false).length / totalCommands) * 100) : 0;
+                
+                const daysDiff = this.commands.length > 0 ? 
+                    Math.max(1, Math.ceil((today - new Date(Math.min(...this.commands.map(cmd => cmd.timestamp)))) / (1000 * 60 * 60 * 24))) : 1;
+                const avgPerDay = Math.round(totalCommands / daysDiff);
+
+                document.getElementById('totalCommands').textContent = totalCommands;
+                document.getElementById('todayCommands').textContent = todayCommands;
+                document.getElementById('successRate').textContent = successRate + '%';
+                document.getElementById('avgPerDay').textContent = avgPerDay;
+            }
+
+            renderCommands() {
+                const commandList = document.getElementById('commandList');
+                const emptyState = document.getElementById('emptyState');
+
+                if (this.filteredCommands.length === 0) {
+                    commandList.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                
+                const commandsHTML = this.filteredCommands
+                    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                    .map(command => this.renderCommandItem(command))
+                    .join('');
+
+                commandList.innerHTML = commandsHTML;
+
+                // Animate command items
+                anime({
+                    targets: '.command-item',
+                    translateY: [20, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(50),
+                    duration: 600,
+                    easing: 'easeOutQuad'
+                });
+            }
+
+            renderCommandItem(command) {
+                const date = new Date(command.timestamp);
+                const typeIcon = this.getTypeIcon(command.type);
+                const typeColor = this.getTypeColor(command.type);
+
+                return `
+                    <div class="command-item bg-slate-50 rounded-lg p-4 border border-slate-200">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-start space-x-3">
+                                <div class="w-10 h-10 ${typeColor} rounded-lg flex items-center justify-center text-white text-lg">
+                                    ${typeIcon}
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-slate-900 mb-1">${command.command}</div>
+                                    <div class="text-sm text-slate-500">
+                                        ${date.toLocaleDateString('ru-RU')} в ${date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                ${command.success !== false ? 
+                                    '<div class="w-2 h-2 bg-green-500 rounded-full" title="Успешно"></div>' : 
+                                    '<div class="w-2 h-2 bg-red-500 rounded-full" title="Ошибка"></div>'
+                                }
+                                <button onclick="historyManager.deleteCommand('${command.id}')" 
+                                        class="text-red-500 hover:text-red-700 transition-colors" title="Удалить">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            getTypeIcon(type) {
+                const icons = {
+                    weather: '🌤️',
+                    time: '⏰',
+                    news: '📰',
+                    joke: '😄',
+                    greeting: '👋',
+                    status: '❓',
+                    other: '🎤'
+                };
+                return icons[type] || icons.other;
+            }
+
+            getTypeColor(type) {
+                const colors = {
+                    weather: 'bg-blue-500',
+                    time: 'bg-green-500',
+                    news: 'bg-purple-500',
+                    joke: 'bg-yellow-500',
+                    greeting: 'bg-pink-500',
+                    status: 'bg-gray-500',
+                    other: 'bg-cyan-500'
+                };
+                return colors[type] || colors.other;
+            }
+
+            createChart() {
+                const chartData = this.prepareChartData();
+                
+                const trace = {
+                    x: chartData.dates,
+                    y: chartData.counts,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Команды',
+                    line: {
+                        color: '#06b6d4',
+                        width: 3
+                    },
+                    marker: {
+                        color: '#06b6d4',
+                        size: 8
+                    }
+                };
+
+                const layout = {
+                    title: {
+                        text: 'Активность за последние 7 дней',
+                        font: { size: 16, color: '#374151' }
+                    },
+                    xaxis: {
+                        title: 'Дата',
+                        gridcolor: '#f3f4f6'
+                    },
+                    yaxis: {
+                        title: 'Количество команд',
+                        gridcolor: '#f3f4f6'
+                    },
+                    plot_bgcolor: 'rgba(0,0,0,0)',
+                    paper_bgcolor: 'rgba(0,0,0,0)',
+                    font: { family: 'Inter, sans-serif', color: '#374151' },
+                    margin: { t: 50, r: 50, b: 50, l: 50 }
+                };
+
+                Plotly.newPlot('usageChart', [trace], layout, { responsive: true });
+            }
+
+            prepareChartData() {
+                const last7Days = [];
+                const counts = [];
+                const today = new Date();
+
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    
+                    last7Days.push(date.toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' }));
+                    
+                    const dayCount = this.commands.filter(cmd => 
+                        new Date(cmd.timestamp).toISOString().split('T')[0] === dateStr
+                    ).length;
+                    
+                    counts.push(dayCount);
+                }
+
+                return { dates: last7Days, counts: counts };
+            }
+
+            deleteCommand(commandId) {
+                if (confirm('Вы уверены, что хотите удалить эту команду?')) {
+                    this.commands = this.commands.filter(cmd => cmd.id != commandId);
+                    this.filteredCommands = this.filteredCommands.filter(cmd => cmd.id != commandId);
+                    const historyKey = `voiceAssistantHistory_${this.currentUser}`;
+                    localStorage.setItem(historyKey, JSON.stringify(this.commands));
+                    
+                    this.updateStats();
+                    this.renderCommands();
+                    this.createChart();
+                }
+            }
+
+            clearHistory() {
+                if (confirm('Вы уверены, что хотите очистить всю историю? Это действие нельзя отменить.')) {
+                    this.commands = [];
+                    this.filteredCommands = [];
+                    const historyKey = `voiceAssistantHistory_${this.currentUser}`;
+                    localStorage.removeItem(historyKey);
+                    
+                    this.updateStats();
+                    this.renderCommands();
+                    this.createChart();
+                }
+            }
+
+            exportHistory() {
+                const dataStr = JSON.stringify(this.commands, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `voice-assistant-history-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+            }
+
+            refreshHistory() {
+                this.loadCommands(this.currentUser);
+                this.updateStats();
+                this.renderCommands();
+                this.createChart();
+            }
+
+            hideLoadingState() {
+                const loadingState = document.getElementById('loadingState');
+                if (loadingState) {
+                    loadingState.style.display = 'none';
+                }
+            }
+        }
+
+        // Initialize history manager when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.historyManager = new HistoryManager();
+            
+            // Animate stats cards
+            anime({
+                targets: '.bg-white',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutQuad'
+            });
+        });
+    </script>
+</body>
+</html>

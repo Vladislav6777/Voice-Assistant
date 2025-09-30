@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Assistant - Голосовой помощник</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(-45deg, #e0e7ff, #e0f2fe, #d1fae5, #fef3c7);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .voice-wave {
+            background: linear-gradient(45deg, #06b6d4, #3b82f6);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        .voice-wave.active {
+            animation: pulse 0.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .typewriter {
+            overflow: hidden;
+            border-right: 2px solid #06b6d4;
+            white-space: nowrap;
+            animation: typing 3s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #06b6d4; }
+        }
+        .gradient-text {
+            background: linear-gradient(45deg, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .hover-lift {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .hover-lift:hover, #voiceBtn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        /* Эффект нажатия */
+        .hover-lift:active, #voiceBtn:active, button:active {
+            transform: translateY(-2px) scale(0.98);
+            filter: brightness(0.95);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <!-- Update Notification Bar -->
+    <div id="update-notification" class="hidden fixed top-0 left-0 right-0 bg-cyan-600 text-white p-4 z-50 shadow-lg flex items-center justify-center space-x-4">
+        <span id="update-message">Доступно новое обновление!</span>
+        <div id="update-progress-container" class="hidden w-1/4 bg-cyan-800 rounded-full h-2.5">
+            <div id="update-progress-bar" class="bg-white h-2.5 rounded-full" style="width: 0%"></div>
+        </div>
+        <span id="update-percent" class="hidden font-mono w-12">0%</span>
+        <button id="update-now-btn" class="hidden ml-4 px-4 py-1 bg-white text-cyan-600 font-semibold rounded-lg hover:bg-slate-100 transition-colors">
+            Перезапустить и обновить
+        </button>
+    </div>
+
+
+    <!-- Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="voice-wave w-8 h-8 bg-cyan-500"></div>
+                    <h1 class="text-xl font-bold gradient-text">Voice Assistant</h1>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="index.html" class="text-cyan-600 font-medium hover:text-cyan-700 transition-colors">Главная</a>
+                    <a href="settings (2).html" class="text-slate-600 hover:text-cyan-600 transition-colors">Настройки</a>
+                    <a href="history (1).html" class="text-slate-600 hover:text-cyan-600 transition-colors">История</a>
+                    <button id="logout-btn" class="px-3 py-1 text-sm bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">
+                        Выход
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Hero Section -->
+        <section class="text-center mb-16">
+            <div class="mb-8">
+                <h2 class="text-5xl font-bold text-slate-900 mb-4">
+                    Голосовой помощник
+                </h2>
+                <p class="text-xl text-slate-600 max-w-2xl mx-auto">
+                    Используйте силу голоса для управления вашим цифровым миром. 
+                    Просто скажите команду, и помощник выполнит её мгновенно.
+                </p>
+            </div>
+            
+            <!-- Voice Control Button -->
+            <div class="relative mb-12">
+                <button id="voiceBtn" class="voice-wave w-32 h-32 mx-auto flex items-center justify-center bg-gradient-to-br from-cyan-500 to-blue-600 text-white rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 hover:scale-110">
+                    <svg id="micIcon" class="w-16 h-16" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                        <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                    </svg>
+                </button>
+                <div id="voiceStatus" class="mt-4 text-lg font-medium text-slate-600">
+                    Нажмите для начала записи
+                </div>
+            </div>
+
+            <!-- Voice Visualization -->
+            <div id="voiceVisualizer" class="hidden mb-8">
+                <div class="flex justify-center items-center space-x-2">
+                    <div class="w-2 h-8 bg-cyan-500 rounded-full animate-pulse"></div>
+                    <div class="w-2 h-12 bg-cyan-400 rounded-full animate-pulse" style="animation-delay: 0.1s;"></div>
+                    <div class="w-2 h-16 bg-cyan-300 rounded-full animate-pulse" style="animation-delay: 0.2s;"></div>
+                    <div class="w-2 h-12 bg-cyan-400 rounded-full animate-pulse" style="animation-delay: 0.3s;"></div>
+                    <div class="w-2 h-8 bg-cyan-500 rounded-full animate-pulse" style="animation-delay: 0.4s;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Response Area -->
+        <section class="mb-16">
+            <div class="max-w-4xl mx-auto">
+                <div id="responseArea" class="glass-effect rounded-2xl p-8 min-h-32">
+                    <div id="typedResponse" class="text-lg text-slate-700"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Commands -->
+        <section class="mb-16">
+            <h3 class="text-2xl font-bold text-center text-slate-900 mb-8">Быстрые команды</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white rounded-xl p-6 shadow-lg hover-lift cursor-pointer" onclick="executeQuickCommand('weather')">
+                    <div class="text-3xl mb-3">🌤️</div>
+                    <h4 class="font-semibold text-slate-900 mb-2">Погода</h4>
+                    <p class="text-slate-600 text-sm">"Какая погода сегодня?"</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-lg hover-lift cursor-pointer" onclick="executeQuickCommand('time')">
+                    <div class="text-3xl mb-3">⏰</div>
+                    <h4 class="font-semibold text-slate-900 mb-2">Время</h4>
+                    <p class="text-slate-600 text-sm">"Который час?"</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-lg hover-lift cursor-pointer" onclick="executeQuickCommand('news')">
+                    <div class="text-3xl mb-3">📰</div>
+                    <h4 class="font-semibold text-slate-900 mb-2">Новости</h4>
+                    <p class="text-slate-600 text-sm">"Последние новости"</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-lg hover-lift cursor-pointer" onclick="executeQuickCommand('joke')">
+                    <div class="text-3xl mb-3">😄</div>
+                    <h4 class="font-semibold text-slate-900 mb-2">Анекдот</h4>
+                    <p class="text-slate-600 text-sm">"Расскажи анекдот"</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="mb-16">
+            <h3 class="text-2xl font-bold text-center text-slate-900 mb-12">Возможности</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </div>
+                    <h4 class="text-xl font-semibold text-slate-900 mb-2">Распознавание речи</h4>
+                    <p class="text-slate-600">Превосходное распознавание речи на русском языке с поддержкой естественных выражений</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                    </div>
+                    <h4 class="text-xl font-semibold text-slate-900 mb-2">Интеллектуальные ответы</h4>
+                    <p class="text-slate-600">Контекстуальные ответы и способность вести естественный диалог</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                        </svg>
+                    </div>
+                    <h4 class="text-xl font-semibold text-slate-900 mb-2">История команд</h4>
+                    <p class="text-slate-600">Полная история ваших взаимодействий с возможностью поиска и фильтрации</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-white py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-slate-400">© 2024 Voice Assistant. Создано с любовью к голосовым технологиям.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>
